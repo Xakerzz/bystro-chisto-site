@@ -28,6 +28,22 @@ jobs:
           rm -rf _site
           mkdir -p _site
           unzip -q bystro-chisto-deploy.zip -d _site
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          prefix = "/bystro-chisto-site"
+          names = ("assets", "img", "uborka", "uslugi", "ceny", "rekvizity.html", "politika.html", "soglasie.html", "cookie.html", "index.html")
+          path_re = re.compile(r'(?P<lead>["\'\s(,])/(?=(?:' + "|".join(re.escape(n) for n in names) + r')(?:/|["\'#?]))')
+          root_re = re.compile(r'(?P<lead>["\'\s(,])/(?=["\'#?])')
+          for path in Path("_site").rglob("*"):
+              if not path.is_file() or path.suffix.lower() not in {".html", ".css", ".js", ".xml", ".json"}:
+                  continue
+              text = path.read_text(encoding="utf-8")
+              text = path_re.sub(lambda match: match.group("lead") + prefix + "/", text)
+              text = root_re.sub(lambda match: match.group("lead") + prefix + "/", text)
+              text = text.replace("url(/", f"url({prefix}/")
+              path.write_text(text, encoding="utf-8")
+          PY
           touch _site/.nojekyll
       - name: Configure Pages
         uses: actions/configure-pages@v5
